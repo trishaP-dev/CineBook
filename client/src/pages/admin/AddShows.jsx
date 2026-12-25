@@ -4,18 +4,34 @@ import { dummyShowsData } from '../../assets/assets'
 import Loading from '../../components/Loading'
 import {CheckIcon, DeleteIcon, StarIcon} from 'lucide-react'
 import { KConverter } from '../../lib/KConverter'
+import { useAppContext } from '../../context/AppContext'
+import { getToken } from '@clerk/react'
+import toast from 'react-hot-toast';
 
-function AddShows() {
-
+const AddShows = ()=> {
+  const {axios, getToken, user, image_base_url} = useAppContext()
   const currency = import.meta.env.VITE_CURRENCY
   const [nowPlayingMovies, setNowPlayingMovies] = useState([])
   const [selectedMovie, setselectedMovie] = useState(null)
-  const [dateTimeselection, setDateTimeselection] = useState([])//selected dtae/time slots
+  const [dateTimeSelection, setDateTimeSelection] = useState([])//selected dtae/time slots
   const [dateTimeInput, setDateTimeInput] = useState("")
   const [showPrice, setShowPrice] = useState("")
+  const [addingShow, setAddingShow] = useState(false)
 
   const fetchNowPlayingMovies = async () => {
-    setNowPlayingMovies(dummyShowsData)
+    // setNowPlayingMovies(dummyShowsData)
+    try {
+      const {data} = await axios.get('/api/show/now-playing',{
+        headers:{
+          Authorization: `Bearer ${await getToken()}`
+        }
+      })
+      if(data.success){
+        setNowPlayingMovies(data.movies)
+      }
+    } catch (error) {
+      console.log('Error fetching movies', error)
+    }
   }
 
   const handleDateTimeAdd = ()=>{
@@ -26,7 +42,7 @@ function AddShows() {
     // date = "2025-06-30"
     // time = "14:30"
 
-    setDateTimeselection((prev)=>{
+    setDateTimeSelection((prev)=>{
       const times = prev[date] || []//Check if this date already exists in state. If yes, get its times array
       if(!times.includes(time)){//1 date pe 2 3 time pe shows ho skte
         return{ ...prev, [date]: [...times,time]}//If the time is not already added, add it
@@ -41,7 +57,7 @@ function AddShows() {
 //    }
 
   const handleRemoveTime = (date, time) =>{
-    setDateTimeselection((prev)=>{
+    setDateTimeSelection((prev)=>{
       const filteredTimes = prev[date].filter((t)=> t !== time)//Removes the specific time from that date's array by keeping everything except the matching time.
       if(filteredTimes.length === 0){
         const { [date]: _, ...rest} = prev//If no times remain for that date, remove the entire date key from state. 
@@ -50,9 +66,45 @@ function AddShows() {
       return{...prev,[date]: filteredTimes}//filtered array
     })
   }
+
+  const handleSubmit = async ()=>{
+    try{
+      setAddingShow(true)
+      if(!selectedMovie || Object.keys(dateTimeSelection).length === 0 || !showPrice){
+        return toast('Missing required fields')
+      }
+
+      const showsInput = Object.entries(dateTimeSelection).map(([date,time])=>({date, time}));
+
+      const payload ={
+        movieId: selectedMovie,
+        showsInput,
+        showPrice: Number(showPrice)
+      }
+
+      const {data} = await axios.post('./api/show/add', payload, {headers: {
+        Authorization: `Bearer ${await getToken()}`}})
+
+      if(data.success){
+        toast.success(data.message)
+        setselectedMovie(null)
+        setDateTimeSelection({})
+        setShowPrice("")
+      }else{
+        toast.error(data.message)
+      }
+    }catch(error){
+      console.error("submission error:", error)
+      toast.error('An error occured. Please try again.')
+    }
+    setAddingShow(false)
+  }
+
   useEffect(() => {
-    fetchNowPlayingMovies()
-  }, [])
+    if(user){
+      fetchNowPlayingMovies()
+    }
+  }, [user])
 
   return nowPlayingMovies.length > 0 ? (
     <>
@@ -64,7 +116,7 @@ function AddShows() {
             <div key={movie.id} className='relative max-w-40 cursor-pointer group-hover:not-hover:opacity-40 hover:-translate-y-1 transition duration-300'
             onClick={()=> setselectedMovie(movie.id)}>
               <div className='relative rounded-lg overflow-hidden'>
-                <img src={movie.poster_path} alt='' className='w-full object-cover brightness-90' />
+                <img src={image_base_url + movie.poster_path} alt='' className='w-full object-cover brightness-90' />
                 <div className='text-sm flex items-center justify-between p-2 bg-black/70 w-full absolute bottom-0 left-0'>
                   <p className='flex items-center gap-1 text-gray-400'>
                     <StarIcon className='w-4 h-4 text-primary fill-primary' />
@@ -105,11 +157,11 @@ function AddShows() {
         </div>
       </div>
 
-      {Object.keys(dateTimeselection).length>0 && (
+      {Object.keys(dateTimeSelection).length>0 && (
         <div className='mt-6'>
           <h2 className='mb-2'>Selected Date-Time</h2>
           <ul className='space-y-3'>
-            {Object.entries(dateTimeselection).map(([date, times])=>(
+            {Object.entries(dateTimeSelection).map(([date, times])=>(
               <li key={date}>
                 <div className='font-medium'>
                   <div className='flex flex-wrap gap-2 mt-1 text-sm'>
@@ -126,7 +178,7 @@ function AddShows() {
           </ul>
         </div>
       )}
-      <button className='bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer'>Add Show</button>
+      <button onClick={handleSubmit} disabled={addingShow} className='bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer'>Add Show</button>
     </>
   ) : (
     <Loading />

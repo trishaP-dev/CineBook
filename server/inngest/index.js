@@ -6,13 +6,13 @@ export const inngest = new Inngest({ id: "movie-ticket-booking" });
 
 //inngest fn to save user info to a database
 const syncUserCreation = inngest.createFunction(
-    {id: 'sync-user-from-clerk', triggers: [{event: 'clerk/user.created'}]},
-    async({event})=>{
-        const {id, first_name, last_name, email_addresses, image_url} = event.data
-        const userData ={
+    { id: 'sync-user-from-clerk', triggers: [{ event: 'clerk/user.created' }] },
+    async ({ event }) => {
+        const { id, first_name, last_name, email_addresses, image_url } = event.data
+        const userData = {
             _id: id,
             email: email_addresses[0].email_address,
-            name: first_name + ' '+ last_name,
+            name: first_name + ' ' + last_name,
             image: image_url
         }
         await User.create(userData)
@@ -21,22 +21,22 @@ const syncUserCreation = inngest.createFunction(
 
 //Inngest fn to delete user from db
 const syncUserDeletion = inngest.createFunction(
-    {id: 'delete-user-with-clerk',triggers: [{ event: 'clerk/user.deleted'}]},
-    async({event})=>{
-        const {id} = event.data
+    { id: 'delete-user-with-clerk', triggers: [{ event: 'clerk/user.deleted' }] },
+    async ({ event }) => {
+        const { id } = event.data
         await User.findByIdAndDelete(id)
     }
 )
 
 //Inngest fn to update user from db
 const syncUserUpdation = inngest.createFunction(
-    {id: 'update-user-from-clerk',triggers: [{ event: 'clerk/user.updated'}]},
-    async({event})=>{
-        const {id, first_name, last_name, email_addresses, image_url} = event.data
-        const userData ={
+    { id: 'update-user-from-clerk', triggers: [{ event: 'clerk/user.updated' }] },
+    async ({ event }) => {
+        const { id, first_name, last_name, email_addresses, image_url } = event.data
+        const userData = {
             _id: id,
             email: email_addresses[0].email_address,
-            name: first_name + ' '+ last_name,
+            name: first_name + ' ' + last_name,
             image: image_url
         }
         await User.findByIdAndUpdate(id, userData)
@@ -44,4 +44,8 @@ const syncUserUpdation = inngest.createFunction(
 )
 
 // an empty array where we'll export Inngest functions
-export const functions = [syncUserCreation, syncUserDeletion, syncUserUpdation];
+export const functions = [
+    syncUserCreation,
+    syncUserDeletion,
+    syncUserUpdation];
+// Clerk (Auth)  →  Inngest (Background Jobs)  →  MongoDB (Database)

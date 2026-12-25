@@ -1,10 +1,18 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import AdminSidebar from '../../components/admin/AdminSidebar'
 import AdminNavbar from '../../components/admin/AdminNavbar'
 import { Outlet } from 'react-router-dom'
+import { useAppContext } from '../../context/AppContext'
+import Loading from '../../components/Loading'
 
-function layout() {
-  return (
+const layout =()=> {
+
+  const {isAdmin, fetchIsAdmin} = useAppContext()
+
+  useEffect(()=>{
+    fetchIsAdmin()
+  },[])
+  return isAdmin ? (
     <>
         <AdminNavbar/>
         <div className='flex'>
@@ -15,7 +23,7 @@ function layout() {
         </div>
         </div>
     </>
-  )
+  ): <Loading/>
 }
 
 export default layout

@@ -14,10 +14,15 @@ import Dashboard from './pages/admin/Dashboard'
 import AddShows from './pages/admin/AddShows'
 import ListShows from './pages/admin/ListShows'
 import ListBookings from './pages/admin/ListBookings'
+import { useAppContext } from './context/AppContext'
+import { SignIn } from '@clerk/react'
 
 function App() {
 
   const isAdminRoute= useLocation().pathname.startsWith('/admin')
+
+  const { user } = useAppContext()
+
   return (
     <>
      <Toaster/>
@@ -31,7 +36,11 @@ function App() {
           <Route path='/movies/:id/:date'  element={<SeatLayout/>} />
           <Route path='/my-bookings'  element={<MyBookings/>} />
           <Route path='/favourite'  element={<Favourite/>} />
-          <Route path='/admin/*' element={<Layout/>}>
+          <Route path='/admin/*' element={user? <Layout/>:(
+            <div className = 'min-h-screen flex justify-center items-center'>
+              <SignIn fallbackRedirectUrl={'/admin'}/>
+            </div>
+          )}>
               <Route index element={<Dashboard/>}/>
               {/*<Outlet/> This is from React Router — it renders whatever child route is currently active: */}
               <Route path='add-shows' element={<AddShows/>}/>
