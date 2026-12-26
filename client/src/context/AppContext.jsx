@@ -27,7 +27,7 @@ export const AppProvider = ({children})=>{
                  {headers:{Authorization: `Bearer ${await getToken()}`}})
                  setIsAdmin(data.isAdmin)
 
-                 if(!data.isAdmin && location.pathname.startsWith('/admin')){navigate('./')
+                 if(!data.isAdmin && location.pathname.startsWith('/admin')){navigate('/')
                     toast.error('you are not authorized to access admin dashboard')
                  }
         }catch(error){
@@ -53,7 +53,7 @@ export const AppProvider = ({children})=>{
 
     const fetchFavoriteMovies = async ()=>{
         try{
-            const {data } = await axios.get('/api/user/favourites',
+            const {data } = await axios.get('/api/user/favorites',
             {headers:{Authorization: `Bearer ${await getToken()}`}})
                  
             if(data.success){
@@ -70,7 +70,7 @@ export const AppProvider = ({children})=>{
             fetchIsAdmin()
             fetchFavoriteMovies()
         }
-    })
+    },[user])
     const value ={
         axios,
         fetchIsAdmin,

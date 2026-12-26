@@ -3,8 +3,9 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { assets } from '../assets/assets'
 import { useClerk , UserButton, useUser} from '@clerk/react';
+import { useAppContext } from '../context/AppContext';
 
-function Navbar() {
+const Navbar=()=> {
 
   const[isOpen,setIsOpen]=useState(false);//stores mobile menu state
   // in smaller screen by deault movie menu will be hidden, when on desktop no class is applied is menu is hidden 
@@ -13,6 +14,8 @@ function Navbar() {
   const {user} = useUser()
   const {openSignIn} = useClerk()
   const navigate = useNavigate()
+
+  const {favoriteMovies} = useAppContext()
 
   return (
     <div className='fixed top-0 left-0 z-50 w-full flex items-center justify-between px-6 md:px-16 lg:px-27 py-5'>
@@ -33,7 +36,8 @@ function Navbar() {
           <Link onClick={()=>{scrollTo(0,0); setIsOpen(false)}} to='/movies'>Movies</Link>
           <Link onClick={()=>{scrollTo(0,0); setIsOpen(false)}} to='/'>Theaters</Link>
           <Link onClick={()=>{scrollTo(0,0); setIsOpen(false)}} to='/'>Releases</Link>
-          <Link onClick={()=>{scrollTo(0,0); setIsOpen(false)}} to='/favourite'>Favourite</Link>
+          {favoriteMovies.length>0 && <Link onClick={()=>{scrollTo(0,0); setIsOpen(false)}} to='/favourite'>Favourite</Link>}
+          {/* favourite tab will only we shown when there is any */}
         </div>
 
         <div className='flex items-center gap-8'>
